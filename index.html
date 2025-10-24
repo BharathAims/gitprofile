@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizMaster - Fun Interactive Quizzes</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" />
+  <style id="app-style">
+    :root {
+      --brand-1: #5b21b6;
+      --brand-2: #7c3aed;
+      --bg: #f0f4ff;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: radial-gradient(1200px 600px at 10% 10%, #eef2ff 10%, transparent 50%) no-repeat,
+                  radial-gradient(900px 500px at 90% 0%, #ecfeff 10%, transparent 55%) no-repeat,
+                  var(--bg);
+      min-height: 100vh;
+      transition: background 0.3s ease;
+    }
+
+    .container-max { max-width: 1100px; }
+
+    .logo {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(45deg, #ff6b6b, #ff9f43, #feca57, #48dbfb, #1dd1a1);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gradient 6s ease infinite;
+      background-size: 300% 300%;
+    }
+    @keyframes gradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 15px 36px rgba(0,0,0,0.12); }
+    .selected { outline: 3px solid var(--brand-1); transform: translateY(-4px); }
+
+    .stream-card {
+      cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px; gap: 10px;
+    }
+    .stream-icon { font-size: 2.8rem; color: var(--brand-1); }
+
+    .level-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 16px; border-radius: 14px; cursor: pointer;
+      background: #faf5ff; border: 2px solid #ede9fe; transition: transform 0.15s ease;
+    }
+    .level-pill:hover { transform: translateY(-2px); }
+    .level-pill.easy { background: #ecfeff; border-color: #cffafe; }
+    .level-pill.medium { background: #fff7ed; border-color: #ffedd5; }
+    .level-pill.tough { background: #fef2f2; border-color: #fee2e2; }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
+      color: white; font-weight: 700; padding: 0.8rem 1.6rem; border-radius: 9999px;
+      box-shadow: 0 6px 16px rgba(91,33,182,0.3); transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(91,33,182,0.4); }
+    .btn-secondary { background: #eef2ff; color: #4338ca; font-weight: 700; padding: 0.65rem 1.2rem; border-radius: 9999px; }
+
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.35s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .progress-bar { height: 10px; background: #e5e7eb; border-radius: 9999px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--brand-1), var(--brand-2)); transition: width 0.4s ease; }
+
+    .quiz-option { border: 2px solid #e5e7eb; border-radius: 12px; padding: 14px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+    .quiz-option:hover { border-color: var(--brand-2); }
+    .quiz-option.selected { border-color: var(--brand-1); background: #f5f3ff; }
+
+    .timer { font-weight: 800; font-size: 1.15rem; color: var(--brand-1); }
+    .timer.warning { color: #f59e0b; }
+    .timer.danger { color: #ef4444; animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.55; } 100% { opacity: 1; } }
+
+    .overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.55); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+    .modal { width: 95%; max-width: 560px; }
+
+    .badge { font-size: 0.72rem; background: #eef2ff; color: #3730a3; border-radius: 9999px; padding: 4px 10px; font-weight: 700; }
+  </style>
+</head>
+<body class="text-gray-800">
+  <header class="sticky top-0 z-40 bg-white/80 backdrop-filter backdrop-blur border-b border-gray-100">
+    <div class="mx-auto container-max px-4 py-3 flex items-center justify-between">
+      <div class="logo">QuizMaster</div>
+      <div class="hidden md:flex items-center gap-3">
+        <span class="badge"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Interactive Mode</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto container-max px-4 py-6">
+    <!-- Setup Page -->
+    <section id="quiz-setup" class="page active">
+      <div class="grid md:grid-cols-2 gap-6 items-start">
+        <div class="space-y-5">
+          <div class="card p-6">
+            <h2 class="text-xl font-extrabold mb-2">Choose your stream</h2>
+            <p class="text-sm text-gray-600 mb-4">Click a stream, then pick a level (Easy / Medium / Tough). The quiz will start immediately.</p>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="streams-grid">
+              <div class="card stream-card" data-stream="math" tabindex="0" aria-label="Mathematics">
+                <div class="stream-icon"><i class="fas fa-calculator"></i></div>
+                <div class="text-base font-semibold">Mathematics</div>
+              </div>
+              <div class="card stream-card" data-stream="science" tabindex="0" aria-label="Science">
+                <div class="stream-icon"><i class="fas fa-flask"></i></div>
+                <div class="text-base font-semibold">Science</div>
+              </div>
+              <div class="card stream-card" data-stream="history" tabindex="0" aria-label="History">
+                <div class="stream-icon"><i class="fas fa-history"></i></div>
+                <div class="text-base font-semibold">History</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card p-6">
+            <h3 class="text-lg font-extrabold mb-2">Upload your own questions (optional)</h3>
+            <p class="text-sm text-gray-600 mb-4">JSON or CSV (max 25MB). You'll still pick a level to set the timer.</p>
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+              <input id="questions-file" type="file" accept=".csv,.json" class="border rounded px-3 py-2 w-full" />
+              <button id="preview-file-btn" class="btn-secondary hidden"><i class="fa-regular fa-eye mr-1"></i>Preview</button>
+              <button id="start-file-btn" class="btn-primary hidden"><i class="fa-solid fa-play mr-1"></i>Start with file</button>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">CSV headers: question, optionA, optionB, optionC, optionD, answer</p>
+          </div>
+        </div>
+
+        <div class="space-y-5">
+          <div class="card p-6">
+            <h3 class="text-lg font-extrabold mb-2">How it works</h3>
+            <ul class="space-y-2 text-sm text-gray-700">
+              <li class="flex items-center gap-2"><i class="fa-solid fa-hand-pointer text-indigo-600"></i><span>Pick a stream to open level selector.</span></li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-meteor text-indigo-600"></i><span>Choose Easy, Medium, or Tough to start immediately.</span></li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-hourglass-half text-indigo-600"></i><span>Timer adjusts based on level.</span></li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-chart-simple text-indigo-600"></i><span>Track progress and view results.</span></li>
+            </ul>
+          </div>
+
+          <div class="card p-6">
+            <h3 class="text-lg font-extrabold mb-2">Default settings</h3>
+            <div class="text-sm text-gray-700 space-y-1">
+              <div><span class="font-semibold">Questions:</span> 10</div>
+              <div><span class="font-semibold">Timer:</span> Easy 20s, Medium 30s, Tough 45s per question</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz Page -->
+    <section id="quiz-display" class="page">
+      <div class="mb-4 flex items-center justify-between">
+        <div class="timer" id="timer">00:00</div>
+        <div class="text-sm text-gray-600"><span id="q-idx">1</span>/<span id="q-total">10</span></div>
+      </div>
+      <div class="progress-bar mb-4">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="card p-5" id="question-card">
+        <div class="text-lg font-bold mb-3" id="question-text">Question will appear here</div>
+        <div id="quiz-options" class="space-y-3"></div>
+      </div>
+
+      <div class="mt-4 flex items-center justify-between">
+        <button id="prev-btn" class="btn-secondary" disabled><i class="fa-solid fa-arrow-left mr-1"></i>Prev</button>
+        <button id="next-btn" class="btn-primary">Next<i class="fa-solid fa-arrow-right ml-1"></i></button>
+      </div>
+    </section>
+
+    <!-- Results Page -->
+    <section id="quiz-results" class="page">
+      <div class="card p-6 text-center">
+        <h2 class="text-2xl font-extrabold mb-2">Your Results</h2>
+        <div class="text-lg mb-4"><span id="score-text">0</span></div>
+        <button id="restart-btn" class="btn-primary"><i class="fa-solid fa-rotate-right mr-1"></i>Try another quiz</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Level Modal -->
+  <div id="level-overlay" class="overlay">
+    <div class="modal card p-5">
+      <div class="flex items-start justify-between mb-3">
+        <h3 class="text-xl font-extrabold">Select a level</h3>
+        <button id="close-level" class="text-gray-500 hover:text-gray-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="level-pill easy" data-level="easy">
+          <i class="fa-solid fa-star text-sky-600"></i>
+          <div>
+            <div class="font-bold">Easy</div>
+            <div class="text-xs text-gray-600">20s per question</div>
+          </div>
+        </div>
+        <div class="level-pill medium" data-level="medium">
+          <i class="fa-solid fa-star-half-stroke text-amber-600"></i>
+          <div>
+            <div class="font-bold">Medium</div>
+            <div class="text-xs text-gray-600">30s per question</div>
+          </div>
+        </div>
+        <div class="level-pill tough" data-level="tough">
+          <i class="fa-solid fa-fire text-rose-600"></i>
+          <div>
+            <div class="font-bold">Tough</div>
+            <div class="text-xs text-gray-600">45s per question</div>
+          </div>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500 mt-3">Level controls only the timer. Questions are fetched for your stream.</p>
+    </div>
+  </div>
+
+  <!-- Loading overlay -->
+  <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white p-6 rounded-lg shadow-lg flex flex-col items-center">
+      <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+      <p class="mt-4 font-semibold">Generating Quiz...</p>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Configuration ----------
+    const DEFAULT_TOTAL_QUESTIONS = 10;
+    const TIME_PER_QUESTION = { easy: 20, medium: 30, tough: 45 }; // seconds
+
+    // ---------- Global State ----------
+    let selectedStream = null;
+    let selectedLevel = null; // easy | medium | tough
+    let fileData = null; // uploaded JSON/CSV data
+    let fileParseError = false;
+
+    let questions = [];
+    let currentIdx = 0;
+    let selectedAnswers = [];
+    let score = 0;
+
+    let timerId = null;
+    let timeRemaining = 0;
+
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    // ---------- Page Navigation ----------
+    function showPage(id) {
+      $$('.page').forEach(p => p.classList.remove('active'));
+      $("#" + id).classList.add('active');
+    }
+
+    // ---------- UI Helpers ----------
+    function openLevelModal() { $('#level-overlay').classList.add('show'); }
+    function closeLevelModal() { $('#level-overlay').classList.remove('show'); }
+
+    function setLoading(isLoading) {
+      const overlay = $('#loading-overlay');
+      if (isLoading) overlay.classList.remove('hidden'); else overlay.classList.add('hidden');
+    }
+
+    function updateProgress() {
+      const percent = ((currentIdx) / questions.length) * 100;
+      $('#progress-fill').style.width = percent + '%';
+      $('#q-idx').textContent = Math.min(currentIdx + 1, questions.length);
+      $('#q-total').textContent = questions.length;
+    }
+
+    // ---------- Timer ----------
+    function startTimer(seconds) {
+      clearInterval(timerId);
+      timeRemaining = seconds;
+      updateTimerText();
+      timerId = setInterval(() => {
+        timeRemaining -= 1;
+        updateTimerText();
+        if (timeRemaining <= 0) {
+          clearInterval(timerId);
+          autoAdvanceOnTimeout();
+        }
+      }, 1000);
+    }
+
+    function updateTimerText() {
+      const t = $('#timer');
+      const mins = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+      const secs = (timeRemaining % 60).toString().padStart(2, '0');
+      t.textContent = `${mins}:${secs}`;
+      t.classList.remove('warning', 'danger');
+      if (timeRemaining <= 5) t.classList.add('danger');
+      else if (timeRemaining <= 10) t.classList.add('warning');
+    }
+
+    function autoAdvanceOnTimeout() {
+      // If user didn't select, record as null and move on
+      if (selectedAnswers[currentIdx] == null) selectedAnswers[currentIdx] = null;
+      goNext();
+    }
+
+    // ---------- Quiz Rendering ----------
+    function renderQuestion() {
+      if (currentIdx >= questions.length) {
+        return showResults();
+      }
+      const q = questions[currentIdx];
+      $('#question-text').textContent = q.question || q.text || 'Question';
+
+      const optionsContainer = $('#quiz-options');
+      optionsContainer.innerHTML = '';
+      (q.options || q.choices || []).forEach((opt, i) => {
+        const div = document.createElement('div');
+        div.className = 'quiz-option';
+        div.tabIndex = 0;
+        div.innerHTML = `<span class="font-semibold mr-2">${String.fromCharCode(65 + i)}.</span> ${opt}`;
+        if (selectedAnswers[currentIdx] === i) div.classList.add('selected');
+        div.addEventListener('click', () => selectOption(i, div));
+        div.addEventListener('keypress', (e) => { if (e.key === 'Enter') selectOption(i, div); });
+        optionsContainer.appendChild(div);
+      });
+
+      $('#prev-btn').disabled = currentIdx === 0;
+      $('#next-btn').textContent = currentIdx === questions.length - 1 ? 'Submit' : 'Next';
+
+      updateProgress();
+      startTimer(TIME_PER_QUESTION[selectedLevel] || 30);
+    }
+
+    function selectOption(index, el) {
+      selectedAnswers[currentIdx] = index;
+      $$('#quiz-options .quiz-option').forEach(n => n.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function goPrev() {
+      if (currentIdx === 0) return;
+      currentIdx -= 1;
+      renderQuestion();
+    }
+
+    function goNext() {
+      if (currentIdx < questions.length - 1) {
+        currentIdx += 1;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      clearInterval(timerId);
+      score = 0;
+      questions.forEach((q, i) => {
+        const correctIdx = normalizeCorrectIndex(q);
+        if (selectedAnswers[i] != null && selectedAnswers[i] === correctIdx) score += 1;
+      });
+      $('#score-text').textContent = `Score: ${score} / ${questions.length}`;
+      showPage('quiz-results');
+    }
+
+    // ---------- Data Normalizers ----------
+    function normalizeCorrectIndex(q) {
+      // Accept various shapes: q.answer as index or value or key letter
+      if (typeof q.answer === 'number') return q.answer;
+      const opts = q.options || q.choices || [];
+      if (!opts || opts.length === 0) return -1;
+      if (typeof q.answer === 'string') {
+        const key = q.answer.trim().toUpperCase();
+        const keyIndex = { A: 0, B: 1, C: 2, D: 3 }[key];
+        if (keyIndex != null) return keyIndex;
+        const valIndex = opts.findIndex(o => `${o}`.trim() === q.answer.trim());
+        if (valIndex !== -1) return valIndex;
+      }
+      if (q.correctIndex != null) return q.correctIndex;
+      if (q.correct != null) return q.correct;
+      return -1; // unknown
+    }
+
+    function normalizeQuizData(raw) {
+      // Try common shapes
+      if (!raw) return [];
+      if (Array.isArray(raw)) {
+        return raw.map(row => ({
+          question: row.question || row.text || row.prompt || 'Question',
+          options: row.options || row.choices || [row.optionA, row.optionB, row.optionC, row.optionD].filter(Boolean),
+          answer: row.answer ?? row.correct ?? row.correctIndex ?? row.correct_index ?? row.key
+        })).filter(q => q.options && q.options.length >= 2);
+      }
+      if (raw.questions && Array.isArray(raw.questions)) return normalizeQuizData(raw.questions);
+      if (raw.data && Array.isArray(raw.data)) return normalizeQuizData(raw.data);
+      return [];
+    }
+
+    // ---------- File Handling ----------
+    async function readFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const content = event.target.result;
+            if (file.name.endsWith('.json')) {
+              resolve(JSON.parse(content));
+            } else if (file.name.endsWith('.csv')) {
+              const rows = content.split(/\r?\n/);
+              const headers = rows[0].split(',').map(h => h.trim());
+              const data = rows.slice(1).filter(r => r.trim()).map(row => {
+                const values = row.split(',').map(v => v.trim());
+                return headers.reduce((obj, header, i) => { obj[header] = values[i] || ''; return obj; }, {});
+              });
+              resolve(data);
+            } else {
+              reject(new Error('Unsupported file format'));
+            }
+          } catch (err) { reject(err); }
+        };
+        reader.onerror = () => reject(new Error('File read error'));
+        reader.readAsText(file);
+      });
+    }
+
+    function toggleAfterFileUploadState(fileUploaded) {
+      // Keep streams clickable for native flow; we only reveal extra buttons for file path
+      const startFileBtn = $('#start-file-btn');
+      const previewBtn = $('#preview-file-btn');
+      if (fileUploaded) {
+        startFileBtn.classList.remove('hidden');
+        previewBtn.classList.remove('hidden');
+      } else {
+        startFileBtn.classList.add('hidden');
+        previewBtn.classList.add('hidden');
+      }
+    }
+
+    function resetFileUpload() {
+      fileData = null; fileParseError = false;
+      $('#questions-file').value = '';
+      toggleAfterFileUploadState(false);
+    }
+
+    // ---------- Remote Quiz Generator ----------
+    async function runQuizGenerator(stream, difficulty, totalQuestions, fileUploadData) {
+      setLoading(true);
+      try {
+        const difficultyCounts = { easy: 0, medium: 0, tough: 0 };
+        if (difficulty && totalQuestions) {
+          if (difficultyCounts.hasOwnProperty(difficulty)) difficultyCounts[difficulty] = totalQuestions;
+        }
+        const payload = fileUploadData || {
+          stream,
+          subject: null,
+          difficultyCounts,
+          totalQuestions
+        };
+        const response = await fetch('https://magicloops.dev/api/loop/43001de5-874a-4ded-8449-c978ca30fc2e/run', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          console.error('Loop request failed', await response.text());
+          return null;
+        }
+        return await response.json();
+      } catch (err) {
+        console.error('Error calling Loop:', err);
+        return null;
+      } finally { setLoading(false); }
+    }
+
+    // ---------- Quiz Start ----------
+    async function startQuizFrom(stream, level) {
+      selectedStream = stream; selectedLevel = level;
+      const total = DEFAULT_TOTAL_QUESTIONS;
+      let raw = null;
+
+      if (fileData) {
+        // Use uploaded file questions; still use selected level for timer only
+        raw = fileData;
+      } else {
+        raw = await runQuizGenerator(stream, level, total, null);
+      }
+
+      questions = normalizeQuizData(raw);
+
+      if (!questions || questions.length === 0) {
+        console.warn('Using fallback questions');
+        questions = buildFallbackQuestions(stream, total);
+      }
+
+      currentIdx = 0; selectedAnswers = new Array(questions.length).fill(null); score = 0;
+      showPage('quiz-display');
+      renderQuestion();
+    }
+
+    async function startQuizWithFile(level) {
+      selectedLevel = level;
+      const total = Array.isArray(fileData) ? Math.min(DEFAULT_TOTAL_QUESTIONS, fileData.length) : DEFAULT_TOTAL_QUESTIONS;
+      questions = normalizeQuizData(fileData);
+      if (!questions || questions.length === 0) questions = buildFallbackQuestions('custom', total);
+      currentIdx = 0; selectedAnswers = new Array(questions.length).fill(null); score = 0;
+      showPage('quiz-display');
+      renderQuestion();
+    }
+
+    function buildFallbackQuestions(stream, total) {
+      const pool = [
+        { q: `(${stream}) 2 + 2 = ?`, opts: ['3', '4', '5', '22'], a: 1 },
+        { q: `(${stream}) The sky is ___`, opts: ['Blue', 'Green', 'Red', 'Yellow'], a: 0 },
+        { q: `(${stream}) Water freezes at ___°C`, opts: ['0', '50', '100', '10'], a: 0 },
+        { q: `(${stream}) Capital of France?`, opts: ['Berlin', 'Paris', 'Madrid', 'Rome'], a: 1 },
+        { q: `(${stream}) 5 × 6 = ?`, opts: ['30', '35', '25', '26'], a: 0 },
+        { q: `(${stream}) H2O is`, opts: ['Oxygen', 'Hydrogen', 'Water', 'Helium'], a: 2 },
+        { q: `(${stream}) Sun rises in the`, opts: ['West', 'East', 'North', 'South'], a: 1 },
+        { q: `(${stream}) Opposite of Hot`, opts: ['Warm', 'Boiling', 'Cold', 'Heat'], a: 2 },
+        { q: `(${stream}) 9 - 3 = ?`, opts: ['3', '6', '9', '12'], a: 1 },
+        { q: `(${stream}) HTML stands for?`, opts: ['HyperText Markup Language', 'HighText Machine Language', 'HyperLoop ML', 'None'], a: 0 },
+      ];
+      return pool.slice(0, total).map(p => ({ question: p.q, options: p.opts, answer: p.a }));
+    }
+
+    // ---------- Event Wiring ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      // Stream click -> open level modal
+      $('#streams-grid').addEventListener('click', (e) => {
+        const card = e.target.closest('.stream-card');
+        if (!card) return;
+        $$('.stream-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedStream = card.dataset.stream;
+        openLevelModal();
+      });
+
+      // Level selection in modal
+      $$('#level-overlay .level-pill').forEach(el => {
+        el.addEventListener('click', async () => {
+          const level = el.dataset.level;
+          closeLevelModal();
+          if (fileData) {
+            await startQuizWithFile(level);
+          } else {
+            await startQuizFrom(selectedStream, level);
+          }
+        });
+      });
+
+      $('#close-level').addEventListener('click', closeLevelModal);
+
+      // Navigation buttons
+      $('#prev-btn').addEventListener('click', goPrev);
+      $('#next-btn').addEventListener('click', goNext);
+      $('#restart-btn').addEventListener('click', () => { showPage('quiz-setup'); });
+
+      // File upload
+      const fileInput = $('#questions-file');
+      const previewBtn = $('#preview-file-btn');
+      const startFileBtn = $('#start-file-btn');
+
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) { resetFileUpload(); return; }
+        if (file.size > 25 * 1024 * 1024) { alert('File size exceeds 25MB limit'); resetFileUpload(); return; }
+        try {
+          fileData = await readFile(file);
+          fileParseError = false;
+          toggleAfterFileUploadState(true);
+        } catch (error) {
+          console.error('Error reading file:', error);
+          alert('Failed to read file. Please ensure it is valid JSON or CSV.');
+          fileParseError = true; resetFileUpload();
+        }
+      });
+
+      previewBtn.addEventListener('click', () => {
+        if (!fileData) return;
+        console.log('File Preview (first 3):', Array.isArray(fileData) ? fileData.slice(0,3) : fileData);
+        alert('File preview printed to console');
+      });
+
+      startFileBtn.addEventListener('click', () => {
+        if (!fileData || fileParseError) { alert('Upload a valid file first.'); return; }
+        // Ask for level to control timer
+        openLevelModal();
+      });
+    });
+  </script>
+</body>
+</html>
